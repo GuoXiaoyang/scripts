@@ -1,0 +1,13 @@
+# 忽略 .env 文件
+.env
+
+# macOS
+.DS_Store
+
+# Virtual Environments
+venv/
+env/
+*.venv
+
+# Log files
+*.log
