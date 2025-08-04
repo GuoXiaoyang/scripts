@@ -8,19 +8,21 @@ PROJECT="CRM"
 SUMMARY=""
 EPIC=""
 TICKET_ID=""
-ASSIGNEE="$(whoami)"
+ASSIGNEE="$(jira me)"
 USE_SPRINT=false
 BODY=" "
+FEATURE_DOMAINS="Clients & pets"
 
 # Function to display usage
 usage() {
-    echo "Usage: $0 -s <summary> -e <epic> [-p <project>] [-t <ticket_id>] [--sprint]"
-    echo "  -s, --summary     Task summary (required)"
-    echo "  -e, --epic        Epic ID (required)"
-    echo "  -p, --project     Project key (default: CRM)"
-    echo "  -t, --ticket      Ticket ID to create split relationship"
-    echo "  --sprint          Assign to current active sprint"
-    echo "  -h, --help        Show this help message"
+    echo "Usage: $0 -s <summary> -e <epic> [-p <project>] [-t <ticket_id>] [--sprint] [-f <feature_domains>]"
+    echo "  -s, --summary         Task summary (required)"
+    echo "  -e, --epic            Epic ID (required)"
+    echo "  -p, --project         Project key (default: CRM)"
+    echo "  -t, --ticket          Ticket ID to create split relationship"
+    echo "  -f, --feature-domains Feature Domains (e.g., 'Clients & pets')"
+    echo "  --sprint              Assign to current active sprint"
+    echo "  -h, --help            Show this help message"
     exit 1
 }
 
@@ -67,6 +69,10 @@ while [[ $# -gt 0 ]]; do
             USE_SPRINT=true
             shift
             ;;
+        -f|--feature-domains)
+            FEATURE_DOMAINS="$2"
+            shift 2
+            ;;
         -h|--help)
             usage
             ;;
@@ -91,8 +97,13 @@ fi
 # Check if jira-cli is available
 check_jira_cli
 
-# Build the jira create command
-CMD="jira issue create --project $PROJECT --summary \"$SUMMARY\" --type Task --assignee \"$ASSIGNEE\" --parent \"$EPIC\" --body \"$BODY\""
+# Build the jira create command with optional custom field
+CMD="jira issue create --project $PROJECT --summary \"$SUMMARY\" --type Task --assignee \"$ASSIGNEE\" --parent \"$EPIC\" --body \"$BODY\" --no-input"
+
+# Add custom field if provided
+if [[ -n "$FEATURE_DOMAINS" ]]; then
+    CMD="$CMD --custom Feature-Domains=\"$FEATURE_DOMAINS\""
+fi
 
 # print the command
 echo "Command: $CMD"
@@ -103,6 +114,9 @@ echo "Project: $PROJECT"
 echo "Summary: $SUMMARY"
 echo "Epic: $EPIC"
 echo "Assignee: $ASSIGNEE"
+if [[ -n "$FEATURE_DOMAINS" ]]; then
+    echo "Feature Domains: $FEATURE_DOMAINS"
+fi
 
 ISSUE_KEY=$(eval "$CMD" | grep -o '[A-Z][A-Z0-9]*-[0-9]*' | head -n1)
 
